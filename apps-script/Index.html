@@ -1,0 +1,739 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#f7f2e8" />
+    <title>家計簿入力</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --bg: #f7f2e8;
+        --surface: #fffdf8;
+        --ink: #1e2524;
+        --muted: #66716d;
+        --line: #ded8cc;
+        --primary: #176b5b;
+        --primary-dark: #0f4d42;
+        --accent: #d96c3b;
+        --soft: #e7f0ea;
+        --shadow: 0 10px 30px rgba(36, 45, 41, 0.1);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+        background:
+          linear-gradient(180deg, rgba(255, 253, 248, 0.72), rgba(247, 242, 232, 0.94)),
+          var(--bg);
+        color: var(--ink);
+        font-family:
+          system-ui,
+          -apple-system,
+          BlinkMacSystemFont,
+          "Segoe UI",
+          sans-serif;
+        letter-spacing: 0;
+      }
+
+      button,
+      input,
+      textarea {
+        font: inherit;
+      }
+
+      button {
+        min-height: 44px;
+        border: 0;
+        border-radius: 8px;
+        cursor: pointer;
+      }
+
+      .app {
+        width: min(100%, 720px);
+        margin: 0 auto;
+        padding: calc(18px + env(safe-area-inset-top)) 14px calc(92px + env(safe-area-inset-bottom));
+      }
+
+      header {
+        display: block;
+        margin-bottom: 12px;
+      }
+
+      h1 {
+        margin: 0;
+        font-size: 24px;
+        line-height: 1.1;
+      }
+
+      .panel {
+        background: var(--surface);
+        border: 1px solid rgba(222, 216, 204, 0.9);
+        border-radius: 8px;
+        box-shadow: var(--shadow);
+      }
+
+      form {
+        display: grid;
+        gap: 10px;
+        padding: 12px;
+      }
+
+      .grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+      }
+
+      label {
+        display: grid;
+        gap: 6px;
+        color: var(--muted);
+        font-size: 12px;
+        font-weight: 700;
+      }
+
+      input,
+      textarea {
+        width: 100%;
+        min-height: 40px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: #fff;
+        color: var(--ink);
+        padding: 8px 10px;
+        outline: 0;
+      }
+
+      textarea {
+        min-height: 42px;
+        resize: vertical;
+      }
+
+      input:focus,
+      textarea:focus {
+        border-color: var(--primary);
+        box-shadow: 0 0 0 3px rgba(23, 107, 91, 0.14);
+      }
+
+      .actions {
+        display: grid;
+        grid-template-columns: 1fr 52px;
+        gap: 10px;
+      }
+
+      .entry-lines {
+        display: grid;
+        gap: 8px;
+      }
+
+      .entry-line {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 8px;
+        padding: 10px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: #fff;
+      }
+
+      .entry-line-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+      }
+
+      .entry-line-title {
+        color: var(--muted);
+        font-size: 12px;
+        font-weight: 800;
+      }
+
+      .icon-button {
+        min-width: 44px;
+        min-height: 38px;
+        border: 1px solid var(--line);
+        background: var(--soft);
+        color: var(--primary-dark);
+        font-weight: 900;
+      }
+
+      .add-line {
+        border: 1px dashed var(--primary);
+        background: #fff;
+        color: var(--primary-dark);
+        font-weight: 800;
+      }
+
+      .save {
+        background: var(--primary);
+        color: #fff;
+        font-weight: 800;
+      }
+
+      .clear {
+        background: var(--soft);
+        color: var(--primary-dark);
+        font-size: 22px;
+      }
+
+      .toolbar {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 8px;
+        padding: 12px 0;
+      }
+
+      .toolbar button {
+        border: 1px solid var(--line);
+        background: rgba(255, 253, 248, 0.82);
+        color: var(--ink);
+        padding: 0 12px;
+        white-space: nowrap;
+      }
+
+      .toolbar .transfer {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: #fff;
+        font-weight: 900;
+      }
+
+      .records {
+        display: grid;
+        gap: 10px;
+      }
+
+      .day {
+        display: grid;
+        gap: 8px;
+      }
+
+      .day-head {
+        position: sticky;
+        top: 0;
+        z-index: 2;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 8px 2px;
+        background: rgba(247, 242, 232, 0.92);
+        backdrop-filter: blur(10px);
+        color: var(--muted);
+        font-size: 13px;
+        font-weight: 800;
+      }
+
+      .item {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 8px 12px;
+        padding: 12px;
+      }
+
+      .item-main {
+        min-width: 0;
+      }
+
+      .category {
+        display: inline-flex;
+        align-items: center;
+        max-width: 100%;
+        min-height: 24px;
+        padding: 2px 8px;
+        border-radius: 999px;
+        background: var(--soft);
+        color: var(--primary-dark);
+        font-size: 12px;
+        font-weight: 800;
+      }
+
+      .detail {
+        margin-top: 7px;
+        overflow-wrap: anywhere;
+        font-size: 16px;
+        font-weight: 700;
+      }
+
+      .meta {
+        margin-top: 5px;
+        color: var(--muted);
+        font-size: 11px;
+      }
+
+      .amount {
+        align-self: center;
+        font-variant-numeric: tabular-nums;
+        font-size: 18px;
+        font-weight: 900;
+      }
+
+      .row-actions {
+        grid-column: 1 / -1;
+        display: flex;
+        gap: 8px;
+      }
+
+      .row-actions button {
+        min-height: 34px;
+        border: 1px solid var(--line);
+        background: #fff;
+        color: var(--muted);
+        padding: 0 10px;
+        font-size: 12px;
+      }
+
+      .empty {
+        padding: 28px 16px;
+        text-align: center;
+        color: var(--muted);
+      }
+
+      .toast {
+        position: fixed;
+        left: 14px;
+        right: 14px;
+        bottom: calc(18px + env(safe-area-inset-bottom));
+        z-index: 10;
+        display: none;
+        max-width: 692px;
+        margin: 0 auto;
+        padding: 12px 14px;
+        border-radius: 8px;
+        background: #182320;
+        color: #fff;
+        box-shadow: var(--shadow);
+        font-weight: 700;
+      }
+
+      .toast.show {
+        display: block;
+      }
+
+      @media (max-width: 420px) {
+        .app {
+          padding-left: 10px;
+          padding-right: 10px;
+        }
+
+        h1 {
+          font-size: 24px;
+        }
+
+        .grid {
+          grid-template-columns: 1fr;
+        }
+
+      }
+    </style>
+  </head>
+  <body>
+    <main class="app">
+      <header>
+        <div>
+          <h1>家計簿入力</h1>
+        </div>
+      </header>
+
+      <section class="panel">
+        <form id="entryForm" autocomplete="off">
+          <label>
+            日付
+            <input id="date" type="date" required />
+          </label>
+          <div id="entryLines" class="entry-lines"></div>
+          <button class="add-line" type="button" id="addLineButton">入力欄を追加</button>
+          <div class="actions">
+            <button class="save" type="submit" id="saveButton">ローカル保存</button>
+            <button class="clear" type="button" id="resetButton" aria-label="入力をクリア">×</button>
+          </div>
+        </form>
+      </section>
+
+      <nav class="toolbar" aria-label="データ操作">
+        <button class="transfer" type="button" id="transferSheet">スプシ転送</button>
+        <button type="button" id="clearAll">全削除</button>
+      </nav>
+
+      <section id="records" class="records" aria-live="polite"></section>
+    </main>
+
+    <div id="toast" class="toast" role="status"></div>
+
+    <script>
+      const STORAGE_KEY = "kakeibo-input-records-v1";
+      const CONFIG_KEY = "kakeibo-input-config-v1";
+      const DEFAULT_CONFIG = {
+        scriptUrl:
+          "https://script.google.com/macros/s/AKfycbzrk1WagdsrfOiLkV-bL8ixOk6ldHEwwpBZ6alaJQYcFwMVD4R86Ogd-EwL1vGj0u721A/exec",
+        token: "d48088f447b935c2fd76220cb09a0da9",
+      };
+      const form = document.querySelector("#entryForm");
+      const dateInput = document.querySelector("#date");
+      const entryLinesEl = document.querySelector("#entryLines");
+      const recordsEl = document.querySelector("#records");
+      const toastEl = document.querySelector("#toast");
+      const transferButton = document.querySelector("#transferSheet");
+      let config = loadConfig();
+      let draftLines = [createEmptyLine()];
+
+      function loadRecords() {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (!saved) return [];
+        try {
+          return JSON.parse(saved);
+        } catch {
+          return [];
+        }
+      }
+
+      let records = sortRecords(loadRecords());
+      saveRecords();
+      setDefaultDate();
+      renderEntryLines();
+      render();
+
+      function saveRecords() {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+      }
+
+      function loadConfig() {
+        const saved = localStorage.getItem(CONFIG_KEY);
+        if (!saved) return { ...DEFAULT_CONFIG };
+        try {
+          return { ...DEFAULT_CONFIG, ...JSON.parse(saved) };
+        } catch {
+          return { ...DEFAULT_CONFIG };
+        }
+      }
+
+      function createEmptyLine() {
+        return {
+          category: "",
+          detail: "",
+          amount: "",
+        };
+      }
+
+      function renderEntryLines() {
+        entryLinesEl.innerHTML = draftLines
+          .map(
+            (line, index) => `
+              <section class="entry-line" data-line="${index}">
+                <div class="entry-line-head">
+                  <span class="entry-line-title">${index + 1}件目</span>
+                  <button class="icon-button" type="button" data-line-action="remove" data-line="${index}" aria-label="入力欄を削除">×</button>
+                </div>
+                <label>
+                  項目
+                  <input data-field="category" placeholder="例: 食費" value="${escapeHtml(line.category)}" required />
+                </label>
+                <label>
+                  詳細
+                  <input data-field="detail" placeholder="例: 食材、駐車場、コーヒー" value="${escapeHtml(line.detail)}" required />
+                </label>
+                <label>
+                  金額
+                  <input data-field="amount" inputmode="numeric" placeholder="例: 3627" value="${escapeHtml(line.amount)}" required />
+                </label>
+              </section>
+            `,
+          )
+          .join("");
+      }
+
+      function syncDraftLinesFromDom() {
+        draftLines = Array.from(entryLinesEl.querySelectorAll(".entry-line")).map((lineEl) => ({
+          category: lineEl.querySelector('[data-field="category"]').value,
+          detail: lineEl.querySelector('[data-field="detail"]').value,
+          amount: lineEl.querySelector('[data-field="amount"]').value,
+        }));
+      }
+
+      function resetDraftLines() {
+        draftLines = [createEmptyLine()];
+        renderEntryLines();
+      }
+
+      function setDefaultDate() {
+        const latest = records.at(-1)?.date;
+        dateInput.value = latest || new Date().toISOString().slice(0, 10);
+      }
+
+      function normalizeAmount(value) {
+        return Number(String(value).replace(/[^\d]/g, ""));
+      }
+
+      function nextId(offset = 0) {
+        const max = records.reduce((largest, row) => {
+          const number = Number(String(row.id).replace("tx_", ""));
+          return Number.isFinite(number) ? Math.max(largest, number) : largest;
+        }, 0);
+        return `tx_${String(max + offset + 1).padStart(5, "0")}`;
+      }
+
+      function sortRecords(rows) {
+        return [...rows].sort((a, b) => {
+          if (a.date !== b.date) return a.date.localeCompare(b.date);
+          return Number(a.createdAt || 0) - Number(b.createdAt || 0);
+        });
+      }
+
+      function formatDate(date) {
+        return date.replaceAll("-", "/");
+      }
+
+      function formatYen(amount) {
+        return `${Number(amount).toLocaleString("ja-JP")}円`;
+      }
+
+      function monthOf(date) {
+        return date.slice(0, 7);
+      }
+
+      function showToast(message) {
+        toastEl.textContent = message;
+        toastEl.classList.add("show");
+        window.clearTimeout(showToast.timer);
+        showToast.timer = window.setTimeout(() => toastEl.classList.remove("show"), 2400);
+      }
+
+      async function sendRecordsToSheet(rows) {
+        if (!rows.length) {
+          throw new Error("転送する下書きがありません");
+        }
+        const payloadRecords = rows.map((row) => ({
+          id: row.id,
+          date: formatDate(row.date),
+          month: row.month,
+          category: row.category,
+          detail: row.detail,
+          amount: Number(row.amount),
+        }));
+        const scriptRunner =
+          typeof google !== "undefined" && google.script && google.script.run ? google.script.run : null;
+
+        if (scriptRunner) {
+          const result = await new Promise((resolve, reject) => {
+            scriptRunner.withSuccessHandler(resolve).withFailureHandler(reject).createRecords(payloadRecords);
+          });
+          if (!result?.ok) {
+            throw new Error(result?.error || "スプシへの送信に失敗しました");
+          }
+          return result;
+        }
+
+        if (!config.scriptUrl) {
+          throw new Error("スプシ接続が見つかりません。公開URLから開き直してください。");
+        }
+        const payload = {
+          action: "createMany",
+          token: config.token || "",
+          records: payloadRecords,
+        };
+
+        await fetch(config.scriptUrl, {
+          method: "POST",
+          mode: "no-cors",
+          headers: {
+            "Content-Type": "text/plain;charset=utf-8",
+          },
+          body: JSON.stringify(payload),
+        });
+        return { ok: true, count: rows.length };
+      }
+
+      function escapeHtml(value) {
+        return String(value)
+          .replaceAll("&", "&amp;")
+          .replaceAll("<", "&lt;")
+          .replaceAll(">", "&gt;")
+          .replaceAll('"', "&quot;")
+          .replaceAll("'", "&#039;");
+      }
+
+      function render() {
+        records = sortRecords(records);
+        saveRecords();
+
+        if (!records.length) {
+          recordsEl.innerHTML = '<div class="panel empty">ローカル保存はありません</div>';
+          return;
+        }
+
+        const byDay = records.reduce((map, row) => {
+          map[row.date] ||= [];
+          map[row.date].push(row);
+          return map;
+        }, {});
+
+        recordsEl.innerHTML = Object.entries(byDay)
+          .map(([date, rows]) => {
+            const items = rows
+              .map(
+                (row) => `
+                  <article class="panel item">
+                    <div class="item-main">
+                      <span class="category">${escapeHtml(row.category)}</span>
+                      <div class="detail">${escapeHtml(row.detail)}</div>
+                      <div class="meta">${escapeHtml(row.id)} / ${escapeHtml(row.month)}</div>
+                    </div>
+                    <div class="amount">${formatYen(row.amount)}</div>
+                    <div class="row-actions">
+                      <button type="button" data-action="edit" data-id="${row.id}">編集</button>
+                      <button type="button" data-action="delete" data-id="${row.id}">削除</button>
+                    </div>
+                  </article>
+                `,
+              )
+              .join("");
+
+            return `
+              <div class="day">
+                <div class="day-head">
+                  <span>${formatDate(date)}</span>
+                  <span>${rows.length}件</span>
+                </div>
+                ${items}
+              </div>
+            `;
+          })
+          .join("");
+      }
+
+      form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        syncDraftLinesFromDom();
+        const rows = [];
+        for (const [index, line] of draftLines.entries()) {
+          const amount = normalizeAmount(line.amount);
+          if (!line.category.trim()) {
+            showToast(`${index + 1}件目の項目を入力してください`);
+            return;
+          }
+          if (!line.detail.trim()) {
+            showToast(`${index + 1}件目の詳細を入力してください`);
+            return;
+          }
+          if (!amount) {
+            showToast(`${index + 1}件目の金額を入力してください`);
+            return;
+          }
+          rows.push({
+            id: nextId(rows.length),
+            date: dateInput.value,
+            month: monthOf(dateInput.value),
+            category: line.category.trim(),
+            detail: line.detail.trim(),
+            amount,
+            createdAt: Date.now() + index,
+          });
+        }
+
+        records = [...records, ...rows];
+        resetDraftLines();
+        render();
+        showToast(`${rows.length}件をローカル保存しました`);
+      });
+
+      entryLinesEl.addEventListener("focusin", (event) => {
+        if (!event.target.matches('[data-field="amount"]')) return;
+        event.target.value = String(normalizeAmount(event.target.value) || "");
+      });
+
+      entryLinesEl.addEventListener("focusout", (event) => {
+        if (!event.target.matches('[data-field="amount"]')) return;
+        const amount = normalizeAmount(event.target.value);
+        event.target.value = amount ? amount.toLocaleString("ja-JP") : "";
+      });
+
+      entryLinesEl.addEventListener("click", (event) => {
+        const button = event.target.closest("button[data-line-action]");
+        if (!button) return;
+        syncDraftLinesFromDom();
+        if (draftLines.length <= 1) {
+          resetDraftLines();
+          return;
+        }
+        draftLines.splice(Number(button.dataset.line), 1);
+        renderEntryLines();
+      });
+
+      document.querySelector("#addLineButton").addEventListener("click", () => {
+        syncDraftLinesFromDom();
+        draftLines.push(createEmptyLine());
+        renderEntryLines();
+      });
+
+      dateInput.addEventListener("change", render);
+
+      document.querySelector("#resetButton").addEventListener("click", () => {
+        setDefaultDate();
+        resetDraftLines();
+        render();
+      });
+
+      recordsEl.addEventListener("click", (event) => {
+        const button = event.target.closest("button[data-action]");
+        if (!button) return;
+        const row = records.find((record) => record.id === button.dataset.id);
+        if (!row) return;
+
+        if (button.dataset.action === "delete") {
+          records = records.filter((record) => record.id !== row.id);
+          render();
+          showToast("ローカルから削除しました");
+          return;
+        }
+
+        dateInput.value = row.date;
+        draftLines = [
+          {
+            category: row.category,
+            detail: row.detail,
+            amount: Number(row.amount).toLocaleString("ja-JP"),
+          },
+        ];
+        records = records.filter((record) => record.id !== row.id);
+        renderEntryLines();
+        render();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      });
+
+      transferButton.addEventListener("click", async () => {
+        if (!records.length) {
+          showToast("転送するローカル保存がありません");
+          return;
+        }
+        transferButton.disabled = true;
+        transferButton.textContent = "転送中...";
+        try {
+          const result = await sendRecordsToSheet(records);
+          const count = result?.count || records.length;
+          records = [];
+          saveRecords();
+          render();
+          showToast(`${count}件をスプシへ転送しました`);
+        } catch (error) {
+          showToast(`スプシ転送失敗: ${error?.message || String(error)}`);
+        } finally {
+          transferButton.disabled = false;
+          transferButton.textContent = "スプシ転送";
+        }
+      });
+
+      document.querySelector("#clearAll").addEventListener("click", () => {
+        if (!confirm("すべて削除しますか？")) return;
+        records = [];
+        saveRecords();
+        render();
+        showToast("すべて削除しました");
+      });
+    </script>
+  </body>
+</html>
